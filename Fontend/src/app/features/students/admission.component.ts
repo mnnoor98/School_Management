@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -2068,6 +2068,7 @@ export class AdmissionComponent implements OnInit {
   private toast = inject(ToastService);
   private router = inject(Router);
   private authService = inject(AuthService);
+  private cdr = inject(ChangeDetectorRef);
 
   getActiveBranchName(): string {
     const bId = this.campus.branchId;
@@ -2699,6 +2700,7 @@ export class AdmissionComponent implements OnInit {
       this.toast.error('Admission Failed', err?.message || 'Could not complete admission.');
     } finally {
       this.isSubmitting = false;
+      this.cdr.markForCheck();
     }
   }
 
