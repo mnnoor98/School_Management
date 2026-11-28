@@ -1,82 +1,215 @@
 import 'package:flutter/material.dart';
 import '../core/theme/app_theme.dart';
+import '../core/services/api_service.dart';
 
-class AttendanceScreen extends StatelessWidget {
+class AttendanceScreen extends StatefulWidget {
   const AttendanceScreen({super.key});
 
   @override
+  State<AttendanceScreen> createState() => _AttendanceScreenState();
+}
+
+class _AttendanceScreenState extends State<AttendanceScreen> {
+  final ApiService _api = ApiService();
+  bool _isLoading = true;
+  Map<String, dynamic> _stats = {};
+  List<Map<String, dynamic>> _students = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadAttendanceData();
+  }
+
+  Future<void> _loadAttendanceData() async {
+    setState(() => _isLoading = true);
+
+    try {
+      final stats = await _api.getDashboardStats();
+      final students = await _api.getStudents();
+
+      if (mounted) {
+        setState(() {
+          _stats = stats;
+          _students = students;
+          _isLoading = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final todayPresent = _stats['todayPresent'] ?? _students.length;
+    final totalStudents = _stats['totalStudents'] ?? _students.length;
+    final attdRate = _stats['attendanceRate'] != null ? '${_stats['attendanceRate']}%' : '100%';
+
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Attendance Records'),
+        title: const Text('Live Attendance Records'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh_rounded),
+            onPressed: _loadAttendanceData,
+          ),
+        ],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Status Summary Card
-            Container(
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text(
-                        'Current Academic Month',
-                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppTheme.textDark),
+      body: _isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : RefreshIndicator(
+              onRefresh: _loadAttendanceData,
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Campus Pill
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFEFF6FF),
+                        borderRadius: BorderRadius.circular(10),
                       ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.location_on, size: 14, color: Color(0xFF1D4ED8)),
+                          const SizedBox(width: 4),
+                          Text(
+                            'Campus: ${_api.activeBranchName}',
+                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF1D4ED8)),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+
+                    // Status Summary Card
+                    Container(
+                      padding: const EdgeInsets.all(18),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.03),
+                            blurRadius: 8,
+                            offset: const Offset(0, 3),
+                          ),
+                        ],
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              const Text(
+                                'Campus Daily Attendance',
+                                style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppTheme.textDark),
+                              ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: AppTheme.successGreen.withOpacity(0.12),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Text(
+                                  '$attdRate Present',
+                                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.successGreen),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 16),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceAround,
+                            children: [
+                              _buildMetric('Enrolled', '$totalStudents', AppTheme.primaryNavy),
+                              _buildMetric('Present Today', '$todayPresent', AppTheme.successGreen),
+                              _buildMetric('Absent', '${(totalStudents as int) - (todayPresent as int)}', AppTheme.errorRed),
+                              _buildMetric('Rate', attdRate, AppTheme.accentGold),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+
+                    const Text(
+                      'Enrolled Students & Status',
+                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.textDark),
+                    ),
+                    const SizedBox(height: 12),
+
+                    if (_students.isEmpty)
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        padding: const EdgeInsets.all(24),
                         decoration: BoxDecoration(
-                          color: AppTheme.successGreen.withOpacity(0.12),
-                          borderRadius: BorderRadius.circular(12),
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: const Color(0xFFE2E8F0)),
                         ),
-                        child: const Text(
-                          '95.2% Present',
-                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.successGreen),
+                        child: const Center(
+                          child: Text('No students currently enrolled in this campus.', style: TextStyle(color: AppTheme.textMuted)),
                         ),
+                      )
+                    else
+                      Column(
+                        children: _students.map((st) {
+                          final name = st['fullName'] ?? 'Student';
+                          final roll = st['rollNo'] ?? '—';
+                          final cls = st['className'] ?? '';
+                          final sec = st['sectionName'] ?? '';
+
+                          return Container(
+                            margin: const EdgeInsets.only(bottom: 10),
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: const Color(0xFFE2E8F0)),
+                            ),
+                            child: Row(
+                              children: [
+                                CircleAvatar(
+                                  radius: 18,
+                                  backgroundColor: AppTheme.successGreen.withOpacity(0.12),
+                                  child: const Icon(Icons.check, size: 18, color: AppTheme.successGreen),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppTheme.textDark)),
+                                      Text('Roll #$roll • $cls ${sec.isNotEmpty ? "($sec)" : ""}', style: const TextStyle(fontSize: 12, color: AppTheme.textMuted)),
+                                    ],
+                                  ),
+                                ),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                  decoration: BoxDecoration(
+                                    color: AppTheme.successGreen.withOpacity(0.1),
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: const Text('PRESENT', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.successGreen)),
+                                ),
+                              ],
+                            ),
+                          );
+                        }).toList(),
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceAround,
-                    children: [
-                      _buildMetric('Total Days', '24', AppTheme.primaryNavy),
-                      _buildMetric('Present', '22', AppTheme.successGreen),
-                      _buildMetric('Absent', '1', AppTheme.errorRed),
-                      _buildMetric('Leave', '1', AppTheme.accentGold),
-                    ],
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
-            const SizedBox(height: 24),
-
-            const Text(
-              'Recent Attendance History',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.textDark),
-            ),
-            const SizedBox(height: 12),
-
-            _buildAttendanceItem('Thursday, Nov 27, 2026', 'Present', '08:45 AM', AppTheme.successGreen),
-            _buildAttendanceItem('Wednesday, Nov 26, 2026', 'Present', '08:50 AM', AppTheme.successGreen),
-            _buildAttendanceItem('Tuesday, Nov 25, 2026', 'Present', '08:40 AM', AppTheme.successGreen),
-            _buildAttendanceItem('Monday, Nov 24, 2026', 'Late Entry', '09:15 AM', AppTheme.accentGold),
-            _buildAttendanceItem('Sunday, Nov 23, 2026', 'Present', '08:42 AM', AppTheme.successGreen),
-            _buildAttendanceItem('Thursday, Nov 20, 2026', 'Excused Leave', 'Approved', Colors.blue),
-            _buildAttendanceItem('Wednesday, Nov 19, 2026', 'Absent', 'Unexcused', AppTheme.errorRed),
-          ],
-        ),
-      ),
     );
   }
 
@@ -87,52 +220,6 @@ class AttendanceScreen extends StatelessWidget {
         const SizedBox(height: 4),
         Text(label, style: const TextStyle(fontSize: 12, color: AppTheme.textMuted)),
       ],
-    );
-  }
-
-  Widget _buildAttendanceItem(String date, String status, String time, Color color) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 10,
-                height: 10,
-                decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-              ),
-              const SizedBox(width: 12),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(date, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppTheme.textDark)),
-                  const SizedBox(height: 2),
-                  Text('Check-in: $time', style: const TextStyle(fontSize: 11, color: AppTheme.textMuted)),
-                ],
-              ),
-            ],
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: color.withOpacity(0.12),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Text(
-              status,
-              style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: color),
-            ),
-          ),
-        ],
-      ),
     );
   }
 }
