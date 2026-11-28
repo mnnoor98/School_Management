@@ -95,56 +95,60 @@ public class SchoolService : ISchoolService
         {
             var principalUsername = request.PrincipalUsername.Trim().ToLower();
             var usernameTaken = await _context.Users.AnyAsync(u => u.Username.ToLower() == principalUsername);
-            if (!usernameTaken)
+            if (usernameTaken)
             {
-                var principalRole = await _context.Roles.FirstOrDefaultAsync(r => r.SchoolId == schoolId && (r.Code == "PRINCIPAL" || r.Name.Contains("Principal") || r.Name.Contains("Head Teacher")));
-                if (principalRole == null)
-                {
-                    principalRole = new Role
-                    {
-                        Id = "role-principal-" + Guid.NewGuid().ToString("N").Substring(0, 6),
-                        SchoolId = schoolId,
-                        Code = "PRINCIPAL",
-                        Name = "Principal / Head Teacher",
-                        Description = "Campus Principal with campus-level administrative permissions",
-                        IsSystem = false,
-                        IsActive = true,
-                        CreatedAt = DateTime.UtcNow
-                    };
-                    _context.Roles.Add(principalRole);
-                }
-                var roleId = principalRole.Id;
-                var roleName = principalRole.Name;
+                return (null, $"The username '{principalUsername}' is already taken. Please choose another username for the Principal.");
+            }
 
-                var pwd = string.IsNullOrWhiteSpace(request.PrincipalPassword) ? "password123" : request.PrincipalPassword;
-                var pwdHash = BCrypt.Net.BCrypt.HashPassword(pwd);
-
-                var principalUser = new User
+            var principalRole = await _context.Roles.FirstOrDefaultAsync(r => r.SchoolId == schoolId && (r.Code == "PRINCIPAL" || r.Name.Contains("Principal") || r.Name.Contains("Head Teacher")));
+            if (principalRole == null)
+            {
+                principalRole = new Role
                 {
-                    Id = "usr-" + Guid.NewGuid().ToString("N").Substring(0, 8),
-                    Username = principalUsername,
-                    FullName = request.PrincipalFullName.Trim(),
-                    Email = request.PrincipalEmail?.Trim() ?? $"{principalUsername}@scholarsacademy.edu.bd",
-                    PasswordHash = pwdHash,
-                    RoleId = roleId,
-                    RoleName = roleName,
+                    Id = "role-principal-" + Guid.NewGuid().ToString("N").Substring(0, 6),
                     SchoolId = schoolId,
-                    BranchId = branch.Id,
-                    Avatar = "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=120&auto=format&fit=crop&q=80",
-                    Phone = request.PrincipalPhone?.Trim() ?? "+880 1700-000000",
+                    Code = "PRINCIPAL",
+                    Name = "Principal / Head Teacher",
+                    Description = "Campus Principal with campus-level administrative permissions",
+                    IsSystem = false,
                     IsActive = true,
                     CreatedAt = DateTime.UtcNow
                 };
-
-                principalUser.UserRoles.Add(new UserRole
-                {
-                    UserId = principalUser.Id,
-                    RoleId = roleId,
-                    SchoolId = schoolId
-                });
-
-                _context.Users.Add(principalUser);
+                _context.Roles.Add(principalRole);
             }
+            var roleId = principalRole.Id;
+            var roleName = principalRole.Name;
+
+            var pwd = string.IsNullOrWhiteSpace(request.PrincipalPassword) ? "password123" : request.PrincipalPassword;
+            var pwdHash = BCrypt.Net.BCrypt.HashPassword(pwd);
+
+            var principalUser = new User
+            {
+                Id = "usr-" + Guid.NewGuid().ToString("N").Substring(0, 8),
+                Username = principalUsername,
+                FullName = request.PrincipalFullName.Trim(),
+                Email = request.PrincipalEmail?.Trim() ?? $"{principalUsername}@scholarsacademy.edu.bd",
+                PasswordHash = pwdHash,
+                RoleId = roleId,
+                RoleName = roleName,
+                SchoolId = schoolId,
+                BranchId = branch.Id,
+                Avatar = "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=120&auto=format&fit=crop&q=80",
+                Phone = request.PrincipalPhone?.Trim() ?? "+880 1700-000000",
+                IsActive = true,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            principalUser.UserRoles.Add(new UserRole
+            {
+                Id = "ur-" + Guid.NewGuid().ToString("N").Substring(0, 8),
+                UserId = principalUser.Id,
+                RoleId = roleId,
+                SchoolId = schoolId,
+                CreatedAt = DateTime.UtcNow
+            });
+
+            _context.Users.Add(principalUser);
         }
 
         await _context.SaveChangesAsync();

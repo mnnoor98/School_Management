@@ -55,6 +55,7 @@ public class Student : BaseEntity, ICampusScopedEntity
     public string? TcNumber { get; set; }
     public string? CoCurricular { get; set; }
     public string? MedicalNotes { get; set; }
+    public string? DocumentUrls { get; set; }
     public bool IsHostel { get; set; }
     public bool IsTransport { get; set; }
 

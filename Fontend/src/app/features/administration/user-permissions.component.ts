@@ -502,12 +502,12 @@ interface UserPermissionRow {
       (closed)="closeEditModal()"
     >
       <div body class="modal-form">
-        <div class="form-group">
-          <label class="form-label">Assigned Campus / Branch <span class="required">*</span></label>
-          <select class="form-select" [(ngModel)]="editForm.branchId">
+        <div class="form-group p-3 bg-blue-50/50 rounded-lg border border-blue-100">
+          <label class="form-label font-bold text-blue-900">🏫 Assigned Campus / Branch <span class="required">*</span></label>
+          <select class="form-select font-medium" [(ngModel)]="editForm.branchId">
             <option *ngFor="let b of branches" [value]="b.id">📍 {{ b.name }} ({{ b.code }})</option>
           </select>
-          <small class="text-xs text-muted">Change which campus this user account is assigned to.</small>
+          <small class="text-xs text-blue-700">Change which campus this user account is assigned to.</small>
         </div>
 
         <div class="form-group">

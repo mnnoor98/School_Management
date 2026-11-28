@@ -840,16 +840,16 @@ export class TeachersComponent implements OnInit {
     status: 'Active' | 'On Leave' | 'Resigned';
     avatar: string;
   } = {
-    employeeCode: '',
-    fullName: '',
-    designation: 'Assistant Teacher',
-    department: 'Department of Physical & Chemical Sciences',
-    qualification: 'M.Sc, B.Ed',
-    email: '',
-    phone: '',
-    status: 'Active',
-    avatar: ''
-  };
+      employeeCode: '',
+      fullName: '',
+      designation: 'Assistant Teacher',
+      department: 'Department of Physical & Chemical Sciences',
+      qualification: 'M.Sc, B.Ed',
+      email: '',
+      phone: '',
+      status: 'Active',
+      avatar: ''
+    };
 
   isUploadingPhoto = false;
 

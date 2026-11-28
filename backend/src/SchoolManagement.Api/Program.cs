@@ -129,7 +129,11 @@ app.Use(async (context, next) =>
     }
     await next();
 });
-app.UseStaticFiles();
+var staticFileOptions = new StaticFileOptions();
+var fileProvider = new Microsoft.AspNetCore.StaticFiles.FileExtensionContentTypeProvider();
+fileProvider.Mappings[".apk"] = "application/vnd.android.package-archive";
+staticFileOptions.ContentTypeProvider = fileProvider;
+app.UseStaticFiles(staticFileOptions);
 
 app.UseRateLimiter();
 app.UseAuthentication();

@@ -784,55 +784,147 @@ import { IconComponent } from '../../shared/components/icon.component';
 
               <div class="documents-grid">
                 <!-- Doc 1: Birth Certificate -->
-                <div class="doc-upload-card">
+                <div class="doc-upload-card" [class.uploaded]="studentDocs.birthCert">
                   <div class="doc-icon-wrap blue-bg">
                     <app-icon name="award" [size]="22" class="text-blue-600"></app-icon>
                   </div>
                   <div class="doc-info">
                     <h4 class="doc-title">Birth Certificate (জন্ম নিবন্ধন) <span class="req-star">*</span></h4>
                     <p class="doc-desc">Digital Birth Registration Certificate (BRC) copy.</p>
-                    <span class="doc-status text-emerald font-semibold">Ready to upload (PDF/JPG)</span>
+                    <span *ngIf="!studentDocs.birthCert" class="doc-status text-emerald font-semibold">Ready to upload (PDF/JPG/PNG)</span>
+                    <span *ngIf="studentDocs.birthCert?.isUploading" class="doc-status text-blue-600 font-semibold">
+                      <app-icon name="loader" [size]="14" class="spin inline-block"></app-icon> Uploading document...
+                    </span>
+                    <span *ngIf="studentDocs.birthCert && !studentDocs.birthCert.isUploading" class="doc-status text-emerald font-semibold">
+                      ✓ Attached: {{ studentDocs.birthCert.fileName }} ({{ formatFileSize(studentDocs.birthCert.fileSize) }})
+                    </span>
                   </div>
-                  <button type="button" class="btn-doc-browse">Choose File</button>
+                  <input #birthCertInput type="file" accept="image/jpeg,image/png,image/webp,application/pdf" style="display: none;" (change)="onDocSelected($event, 'birthCert')" />
+                  
+                  <div class="doc-actions">
+                    <button *ngIf="!studentDocs.birthCert" type="button" class="btn-doc-browse" (click)="birthCertInput.click()">
+                      <app-icon name="upload" [size]="14"></app-icon> Choose File
+                    </button>
+                    <button *ngIf="studentDocs.birthCert?.isUploading" type="button" class="btn-doc-browse" disabled>
+                      <app-icon name="loader" [size]="14" class="spin"></app-icon> Uploading...
+                    </button>
+                    <div *ngIf="studentDocs.birthCert && !studentDocs.birthCert.isUploading" class="doc-button-group">
+                      <button type="button" class="btn-doc-view" (click)="viewDoc(studentDocs.birthCert.fileUrl)" title="View Document">
+                        <app-icon name="eye" [size]="14"></app-icon> View
+                      </button>
+                      <button type="button" class="btn-doc-remove" (click)="removeDoc('birthCert', birthCertInput)" title="Remove Document">
+                        <app-icon name="trash" [size]="14"></app-icon>
+                      </button>
+                    </div>
+                  </div>
                 </div>
 
                 <!-- Doc 2: Transfer Certificate -->
-                <div class="doc-upload-card">
+                <div class="doc-upload-card" [class.uploaded]="studentDocs.tc">
                   <div class="doc-icon-wrap teal-bg">
                     <app-icon name="arrow-right-circle" [size]="22" class="text-teal-600"></app-icon>
                   </div>
                   <div class="doc-info">
                     <h4 class="doc-title">Transfer Certificate (TC)</h4>
                     <p class="doc-desc">Official TC issued by previous school authority.</p>
-                    <span class="doc-status text-muted">Optional for Class 1</span>
+                    <span *ngIf="!studentDocs.tc" class="doc-status text-muted">Optional for Class 1</span>
+                    <span *ngIf="studentDocs.tc?.isUploading" class="doc-status text-blue-600 font-semibold">
+                      <app-icon name="loader" [size]="14" class="spin inline-block"></app-icon> Uploading document...
+                    </span>
+                    <span *ngIf="studentDocs.tc && !studentDocs.tc.isUploading" class="doc-status text-emerald font-semibold">
+                      ✓ Attached: {{ studentDocs.tc.fileName }} ({{ formatFileSize(studentDocs.tc.fileSize) }})
+                    </span>
                   </div>
-                  <button type="button" class="btn-doc-browse">Choose File</button>
+                  <input #tcInput type="file" accept="image/jpeg,image/png,image/webp,application/pdf" style="display: none;" (change)="onDocSelected($event, 'tc')" />
+                  
+                  <div class="doc-actions">
+                    <button *ngIf="!studentDocs.tc" type="button" class="btn-doc-browse" (click)="tcInput.click()">
+                      <app-icon name="upload" [size]="14"></app-icon> Choose File
+                    </button>
+                    <button *ngIf="studentDocs.tc?.isUploading" type="button" class="btn-doc-browse" disabled>
+                      <app-icon name="loader" [size]="14" class="spin"></app-icon> Uploading...
+                    </button>
+                    <div *ngIf="studentDocs.tc && !studentDocs.tc.isUploading" class="doc-button-group">
+                      <button type="button" class="btn-doc-view" (click)="viewDoc(studentDocs.tc.fileUrl)" title="View Document">
+                        <app-icon name="eye" [size]="14"></app-icon> View
+                      </button>
+                      <button type="button" class="btn-doc-remove" (click)="removeDoc('tc', tcInput)" title="Remove Document">
+                        <app-icon name="trash" [size]="14"></app-icon>
+                      </button>
+                    </div>
+                  </div>
                 </div>
 
                 <!-- Doc 3: Previous Marksheet -->
-                <div class="doc-upload-card">
+                <div class="doc-upload-card" [class.uploaded]="studentDocs.marksheet">
                   <div class="doc-icon-wrap purple-bg">
                     <app-icon name="clipboard-check" [size]="22" class="text-indigo-600"></app-icon>
                   </div>
                   <div class="doc-info">
                     <h4 class="doc-title">Academic Transcript / Marksheet</h4>
                     <p class="doc-desc">Previous year official grade report or certificate.</p>
-                    <span class="doc-status text-muted">Optional</span>
+                    <span *ngIf="!studentDocs.marksheet" class="doc-status text-muted">Optional</span>
+                    <span *ngIf="studentDocs.marksheet?.isUploading" class="doc-status text-blue-600 font-semibold">
+                      <app-icon name="loader" [size]="14" class="spin inline-block"></app-icon> Uploading document...
+                    </span>
+                    <span *ngIf="studentDocs.marksheet && !studentDocs.marksheet.isUploading" class="doc-status text-emerald font-semibold">
+                      ✓ Attached: {{ studentDocs.marksheet.fileName }} ({{ formatFileSize(studentDocs.marksheet.fileSize) }})
+                    </span>
                   </div>
-                  <button type="button" class="btn-doc-browse">Choose File</button>
+                  <input #marksheetInput type="file" accept="image/jpeg,image/png,image/webp,application/pdf" style="display: none;" (change)="onDocSelected($event, 'marksheet')" />
+                  
+                  <div class="doc-actions">
+                    <button *ngIf="!studentDocs.marksheet" type="button" class="btn-doc-browse" (click)="marksheetInput.click()">
+                      <app-icon name="upload" [size]="14"></app-icon> Choose File
+                    </button>
+                    <button *ngIf="studentDocs.marksheet?.isUploading" type="button" class="btn-doc-browse" disabled>
+                      <app-icon name="loader" [size]="14" class="spin"></app-icon> Uploading...
+                    </button>
+                    <div *ngIf="studentDocs.marksheet && !studentDocs.marksheet.isUploading" class="doc-button-group">
+                      <button type="button" class="btn-doc-view" (click)="viewDoc(studentDocs.marksheet.fileUrl)" title="View Document">
+                        <app-icon name="eye" [size]="14"></app-icon> View
+                      </button>
+                      <button type="button" class="btn-doc-remove" (click)="removeDoc('marksheet', marksheetInput)" title="Remove Document">
+                        <app-icon name="trash" [size]="14"></app-icon>
+                      </button>
+                    </div>
+                  </div>
                 </div>
 
                 <!-- Doc 4: Guardian NID -->
-                <div class="doc-upload-card">
+                <div class="doc-upload-card" [class.uploaded]="studentDocs.nid">
                   <div class="doc-icon-wrap amber-bg">
                     <app-icon name="shield" [size]="22" class="text-amber-600"></app-icon>
                   </div>
                   <div class="doc-info">
                     <h4 class="doc-title">Guardian National ID (এনআইডি)</h4>
                     <p class="doc-desc">Photocopy of Parent/Guardian National Identity Card.</p>
-                    <span class="doc-status text-muted">Verification purpose</span>
+                    <span *ngIf="!studentDocs.nid" class="doc-status text-muted">Verification purpose</span>
+                    <span *ngIf="studentDocs.nid?.isUploading" class="doc-status text-blue-600 font-semibold">
+                      <app-icon name="loader" [size]="14" class="spin inline-block"></app-icon> Uploading document...
+                    </span>
+                    <span *ngIf="studentDocs.nid && !studentDocs.nid.isUploading" class="doc-status text-emerald font-semibold">
+                      ✓ Attached: {{ studentDocs.nid.fileName }} ({{ formatFileSize(studentDocs.nid.fileSize) }})
+                    </span>
                   </div>
-                  <button type="button" class="btn-doc-browse">Choose File</button>
+                  <input #nidInput type="file" accept="image/jpeg,image/png,image/webp,application/pdf" style="display: none;" (change)="onDocSelected($event, 'nid')" />
+                  
+                  <div class="doc-actions">
+                    <button *ngIf="!studentDocs.nid" type="button" class="btn-doc-browse" (click)="nidInput.click()">
+                      <app-icon name="upload" [size]="14"></app-icon> Choose File
+                    </button>
+                    <button *ngIf="studentDocs.nid?.isUploading" type="button" class="btn-doc-browse" disabled>
+                      <app-icon name="loader" [size]="14" class="spin"></app-icon> Uploading...
+                    </button>
+                    <div *ngIf="studentDocs.nid && !studentDocs.nid.isUploading" class="doc-button-group">
+                      <button type="button" class="btn-doc-view" (click)="viewDoc(studentDocs.nid.fileUrl)" title="View Document">
+                        <app-icon name="eye" [size]="14"></app-icon> View
+                      </button>
+                      <button type="button" class="btn-doc-remove" (click)="removeDoc('nid', nidInput)" title="Remove Document">
+                        <app-icon name="trash" [size]="14"></app-icon>
+                      </button>
+                    </div>
+                  </div>
                 </div>
               </div>
 
@@ -907,6 +999,15 @@ import { IconComponent } from '../../shared/components/icon.component';
                   <div class="dossier-cell">
                     <span class="cell-k">Hostel & Transport:</span>
                     <strong class="cell-v">Hostel: {{ isHostel ? 'Yes' : 'No' }} | Transport: {{ isTransport ? 'Yes' : 'No' }}</strong>
+                  </div>
+                  <div class="dossier-cell full-span" *ngIf="hasAnyUploadedDocs()">
+                    <span class="cell-k">Verification Documents:</span>
+                    <div class="dossier-docs-pill-wrap">
+                      <span *ngIf="studentDocs.birthCert" class="badge-doc-verified">✓ Birth Certificate Attached</span>
+                      <span *ngIf="studentDocs.tc" class="badge-doc-verified">✓ TC Attached</span>
+                      <span *ngIf="studentDocs.marksheet" class="badge-doc-verified">✓ Marksheet Attached</span>
+                      <span *ngIf="studentDocs.nid" class="badge-doc-verified">✓ Guardian NID Attached</span>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -1626,13 +1727,72 @@ import { IconComponent } from '../../shared/components/icon.component';
       background: #f8fafc;
       border: 1.5px dashed #cbd5e1;
       border-radius: 8px;
-      padding: 8px;
+      padding: 8px 12px;
       font-size: 0.8rem;
       font-weight: 600;
       color: #334155;
       cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+      transition: all 0.2s ease;
     }
     .btn-doc-browse:hover { border-color: #2563eb; color: #2563eb; background: #eff6ff; }
+    .btn-doc-browse:disabled { opacity: 0.7; cursor: not-allowed; }
+    .doc-upload-card.uploaded {
+      border-color: #10b981;
+      background: #f0fdf4;
+    }
+    .doc-button-group {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      width: 100%;
+    }
+    .btn-doc-view {
+      flex: 1;
+      background: #2563eb;
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    .btn-doc-view:hover { background: #1d4ed8; }
+    .btn-doc-remove {
+      background: #fee2e2;
+      color: #dc2626;
+      border: none;
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s ease;
+    }
+    .btn-doc-remove:hover { background: #fecaca; }
+    .dossier-docs-pill-wrap { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+    .badge-doc-verified {
+      background: #d1fae5;
+      color: #065f46;
+      border: 1px solid #a7f3d0;
+      border-radius: 6px;
+      padding: 3px 8px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .dossier-cell.full-span { grid-column: 1 / -1; }
 
     /* Dossier Card (Step 5) */
     .dossier-card {
@@ -1938,6 +2098,19 @@ export class AdmissionComponent implements OnInit {
   photoPreviewUrl: string | null = null;
   isUploadingPhoto = false;
 
+  // Verification Documents State (Step 4)
+  studentDocs: Record<'birthCert' | 'tc' | 'marksheet' | 'nid', {
+    fileName: string;
+    fileUrl: string;
+    fileSize: number;
+    isUploading: boolean;
+  } | null> = {
+    birthCert: null,
+    tc: null,
+    marksheet: null,
+    nid: null
+  };
+
   // Student Information Extra State
   studentNationality = 'Bangladeshi';
   studentPreviousSchool = '';
@@ -2242,6 +2415,114 @@ export class AdmissionComponent implements OnInit {
     this.toast.info('Photo Removed', 'Student photograph cleared.');
   }
 
+  async onDocSelected(event: any, docKey: 'birthCert' | 'tc' | 'marksheet' | 'nid') {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    if (file.size > 30 * 1024 * 1024) {
+      this.toast.error('File Too Large', 'Maximum file size is 30 MB.');
+      event.target.value = '';
+      return;
+    }
+
+    this.studentDocs[docKey] = {
+      fileName: file.name,
+      fileUrl: '',
+      fileSize: file.size,
+      isUploading: true
+    };
+
+    try {
+      let uploadable: File = file;
+      if (file.type && file.type.startsWith('image/')) {
+        uploadable = await compressAndResizeImage(file, {
+          maxDimension: 1600,
+          quality: 0.85,
+          targetMaxKB: 1024
+        });
+      }
+
+      const res = await this.authService.uploadFile(uploadable, 'documents');
+      if (res && res.url) {
+        this.studentDocs[docKey] = {
+          fileName: file.name,
+          fileUrl: res.url,
+          fileSize: uploadable.size,
+          isUploading: false
+        };
+        this.syncDocsToFormData();
+        this.toast.success('Document Uploaded', `${file.name} uploaded successfully.`);
+      } else {
+        this.studentDocs[docKey] = null;
+        this.toast.error('Upload Failed', 'Could not upload document.');
+      }
+    } catch (err: any) {
+      this.studentDocs[docKey] = null;
+      this.toast.error('Upload Error', err?.message || 'Error uploading document.');
+    } finally {
+      event.target.value = '';
+    }
+  }
+
+  viewDoc(url?: string) {
+    if (!url) return;
+    window.open(url, '_blank');
+  }
+
+  removeDoc(docKey: 'birthCert' | 'tc' | 'marksheet' | 'nid', input?: HTMLInputElement) {
+    this.studentDocs[docKey] = null;
+    if (input) input.value = '';
+    this.syncDocsToFormData();
+    this.toast.info('Document Removed', 'File unattached.');
+  }
+
+  formatFileSize(bytes?: number): string {
+    if (!bytes) return '0 KB';
+    const kb = bytes / 1024;
+    if (kb < 1000) return `${kb.toFixed(0)} KB`;
+    return `${(kb / 1024).toFixed(1)} MB`;
+  }
+
+  hasAnyUploadedDocs(): boolean {
+    return !!(this.studentDocs.birthCert || this.studentDocs.tc || this.studentDocs.marksheet || this.studentDocs.nid);
+  }
+
+  syncDocsToFormData() {
+    const docs: Record<string, any> = {};
+    if (this.studentDocs.birthCert) {
+      docs['birthCertificate'] = {
+        name: this.studentDocs.birthCert.fileName,
+        url: this.studentDocs.birthCert.fileUrl,
+        size: this.studentDocs.birthCert.fileSize
+      };
+    }
+    if (this.studentDocs.tc) {
+      docs['transferCertificate'] = {
+        name: this.studentDocs.tc.fileName,
+        url: this.studentDocs.tc.fileUrl,
+        size: this.studentDocs.tc.fileSize
+      };
+      if (!this.formData.tcNumber) {
+        this.formData.tcNumber = this.studentDocs.tc.fileName;
+      }
+    }
+    if (this.studentDocs.marksheet) {
+      docs['marksheet'] = {
+        name: this.studentDocs.marksheet.fileName,
+        url: this.studentDocs.marksheet.fileUrl,
+        size: this.studentDocs.marksheet.fileSize
+      };
+    }
+    if (this.studentDocs.nid) {
+      docs['guardianNid'] = {
+        name: this.studentDocs.nid.fileName,
+        url: this.studentDocs.nid.fileUrl,
+        size: this.studentDocs.nid.fileSize
+      };
+    }
+    this.formData.documentUrls = Object.keys(docs).length > 0 ? JSON.stringify(docs) : '';
+  }
+
   goToStep(s: number) {
     if (s < this.step) {
       this.step = s;
@@ -2336,6 +2617,12 @@ export class AdmissionComponent implements OnInit {
     this.tcNumber = '';
     this.coCurricular = '';
     this.medicalNotes = '';
+    this.studentDocs = {
+      birthCert: null,
+      tc: null,
+      marksheet: null,
+      nid: null
+    };
     this.isHostel = false;
     this.isTransport = false;
     this.isActiveStatus = true;
@@ -2376,6 +2663,7 @@ export class AdmissionComponent implements OnInit {
     this.formData.tcNumber = this.tcNumber;
     this.formData.coCurricular = this.coCurricular;
     this.formData.medicalNotes = this.medicalNotes;
+    this.syncDocsToFormData();
   }
 
   async saveStudent() {

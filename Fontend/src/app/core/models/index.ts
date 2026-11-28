@@ -210,6 +210,7 @@ export interface Student {
   tcNumber?: string;
   coCurricular?: string;
   medicalNotes?: string;
+  documentUrls?: string;
   isHostel?: boolean;
   isTransport?: boolean;
 

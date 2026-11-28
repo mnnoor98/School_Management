@@ -26,7 +26,7 @@ class ApiService {
 
     // Auto-correct obsolete or unreachable saved URLs
     if (savedUrl != null) {
-      if (savedUrl.contains('storm-injection-courier-parent')) {
+      if (savedUrl.contains('trycloudflare.com') && !savedUrl.contains('iii-area-conferencing-foundations')) {
         savedUrl = ApiConstants.defaultTunnelUrl;
         await prefs.setString(ApiConstants.keyBaseUrl, savedUrl);
       } else if (savedUrl.contains('10.0.2.2')) {

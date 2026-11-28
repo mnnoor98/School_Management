@@ -102,6 +102,7 @@ public class StudentService : IStudentService
             TcNumber = request.TcNumber,
             CoCurricular = request.CoCurricular,
             MedicalNotes = request.MedicalNotes,
+            DocumentUrls = request.DocumentUrls,
             IsHostel = request.IsHostel,
             IsTransport = request.IsTransport,
             AcademicYearId = !string.IsNullOrEmpty(request.AcademicYearId) ? request.AcademicYearId : (academicYear?.Id ?? "ay-2026"),
@@ -196,6 +197,7 @@ public class StudentService : IStudentService
         if (request.TcNumber != null) student.TcNumber = request.TcNumber;
         if (request.CoCurricular != null) student.CoCurricular = request.CoCurricular;
         if (request.MedicalNotes != null) student.MedicalNotes = request.MedicalNotes;
+        if (request.DocumentUrls != null) student.DocumentUrls = request.DocumentUrls;
         student.IsHostel = request.IsHostel;
         student.IsTransport = request.IsTransport;
         if (!string.IsNullOrWhiteSpace(request.Status))
@@ -554,6 +556,7 @@ public class StudentService : IStudentService
         TcNumber = s.TcNumber,
         CoCurricular = s.CoCurricular,
         MedicalNotes = s.MedicalNotes,
+        DocumentUrls = s.DocumentUrls,
         IsHostel = s.IsHostel,
         IsTransport = s.IsTransport,
         AcademicYearId = s.AcademicYearId,

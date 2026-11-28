@@ -112,7 +112,9 @@ public class ApplicationDbContext : DbContext, IApplicationDbContext
             {
                 if (entry.State == EntityState.Added)
                 {
-                    var targetBranch = !string.IsNullOrEmpty(ScopeBranch) ? ScopeBranch : user.BranchId;
+                    var targetBranch = !string.IsNullOrEmpty(user.BranchId) && (IsSuperAdmin || user.BranchId == ScopeBranch)
+                        ? user.BranchId
+                        : (!string.IsNullOrEmpty(ScopeBranch) ? ScopeBranch : user.BranchId);
                     if (string.IsNullOrEmpty(targetBranch) || (!IsSuperAdmin && targetBranch != ScopeBranch)) throw new UnauthorizedAccessException("Select a campus to create accounts.");
                     user.SchoolId = ScopeSchool;
                     user.BranchId = targetBranch;

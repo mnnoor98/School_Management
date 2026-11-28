@@ -45,6 +45,7 @@ public class StudentDto
     public string? TcNumber { get; set; }
     public string? CoCurricular { get; set; }
     public string? MedicalNotes { get; set; }
+    public string? DocumentUrls { get; set; }
     public bool IsHostel { get; set; }
     public bool IsTransport { get; set; }
     public string AcademicYearId { get; set; } = string.Empty;
@@ -99,6 +100,7 @@ public class AdmissionRequest
     public string? TcNumber { get; set; }
     public string? CoCurricular { get; set; }
     public string? MedicalNotes { get; set; }
+    public string? DocumentUrls { get; set; }
     public bool IsHostel { get; set; }
     public bool IsTransport { get; set; }
     public string ClassId { get; set; } = string.Empty;
@@ -158,6 +160,7 @@ public class UpdateStudentRequest
     public string? TcNumber { get; set; }
     public string? CoCurricular { get; set; }
     public string? MedicalNotes { get; set; }
+    public string? DocumentUrls { get; set; }
     public bool IsHostel { get; set; }
     public bool IsTransport { get; set; }
     public string? ClassId { get; set; }

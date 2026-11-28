@@ -54,14 +54,24 @@ class _LoginScreenState extends State<LoginScreen> {
 
     var res = await ApiService().checkServerHealth();
     if (res['healthy'] != true && mounted) {
-      // Auto-failover: test if tunnel or local desktop is reachable
-      final altUrl = ApiService().baseUrl.contains('trycloudflare.com')
-          ? ApiConstants.defaultLocalDesktopUrl
-          : ApiConstants.defaultTunnelUrl;
-      final altRes = await ApiService().checkServerHealth(altUrl);
-      if (altRes['healthy'] == true) {
-        await ApiService().setBaseUrl(altUrl);
-        res = altRes;
+      // Auto-failover: if current URL is not the active tunnel, test the active live tunnel first
+      if (ApiService().baseUrl != ApiConstants.defaultTunnelUrl) {
+        final tunnelRes = await ApiService().checkServerHealth(ApiConstants.defaultTunnelUrl);
+        if (tunnelRes['healthy'] == true) {
+          await ApiService().setBaseUrl(ApiConstants.defaultTunnelUrl);
+          res = tunnelRes;
+        }
+      }
+      
+      if (res['healthy'] != true && mounted) {
+        final altUrl = ApiService().baseUrl.contains('trycloudflare.com')
+            ? ApiConstants.defaultLocalDesktopUrl
+            : ApiConstants.defaultTunnelUrl;
+        final altRes = await ApiService().checkServerHealth(altUrl);
+        if (altRes['healthy'] == true) {
+          await ApiService().setBaseUrl(altUrl);
+          res = altRes;
+        }
       }
     }
 
