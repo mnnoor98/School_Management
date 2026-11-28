@@ -6,6 +6,7 @@ import { RouterModule } from '@angular/router';
 import { TeacherStoreService } from '../../core/services/stores/teacher-store.service';
 import { MasterDataStoreService } from '../../core/services/stores/master-data-store.service';
 import { AuthService } from '../../core/services/auth.service';
+import { compressAndResizeImage } from '../../core/utils/image-optimizer.util';
 import { ToastService } from '../../core/services/toast.service';
 import { Teacher, Designation, Department, MasterLookupItem } from '../../core/models';
 import { BadgeComponent } from '../../shared/components/badge.component';
@@ -1139,27 +1140,25 @@ export class TeachersComponent implements OnInit {
       return;
     }
 
-    if (file.size > 5 * 1024 * 1024) {
-      this.toast.error('File Too Large', 'Picture size must be less than 5MB.');
-      event.target.value = '';
-      return;
-    }
-
-    // 1. Immediately read local Data URL for immediate responsive preview
-    const reader = new FileReader();
-    reader.onload = () => {
-      this.form.avatar = reader.result as string;
-      this.cdr.markForCheck();
-    };
-    reader.readAsDataURL(file);
-
-    // 2. Upload file to backend server
     this.isUploadingPhoto = true;
+    this.cdr.markForCheck();
     try {
-      const res = await this.auth.uploadFile(file, 'teachers');
+      // 1. Automatically optimize & resize image regardless of original MB size
+      const optimizedFile = await compressAndResizeImage(file);
+
+      // 2. Read local Data URL for immediate responsive preview
+      const reader = new FileReader();
+      reader.onload = () => {
+        this.form.avatar = reader.result as string;
+        this.cdr.markForCheck();
+      };
+      reader.readAsDataURL(optimizedFile);
+
+      // 3. Upload file to backend server
+      const res = await this.auth.uploadFile(optimizedFile, 'teachers');
       if (res && res.url) {
         this.form.avatar = res.url;
-        this.toast.success('Picture Attached', 'Profile photo uploaded successfully.');
+        this.toast.success('Picture Attached', `Profile photo uploaded successfully (${Math.round(optimizedFile.size / 1024)} KB).`);
       } else {
         this.toast.info('Picture Attached', 'Local image preview attached to profile.');
       }
