@@ -18,8 +18,11 @@ public class UserService : IUserService
 
     public async Task<List<UserProfileDto>> GetUsersAsync(string branchId, bool isSuperAdmin = false)
     {
-        var query = _context.Users.AsNoTracking();
-        if (!string.IsNullOrEmpty(branchId))
+        var query = isSuperAdmin
+            ? _context.Users.IgnoreQueryFilters().AsNoTracking()
+            : _context.Users.AsNoTracking();
+
+        if (!string.IsNullOrEmpty(branchId) && branchId != "ALL")
         {
             query = query.Where(u => u.BranchId == branchId);
         }
@@ -147,7 +150,7 @@ public class UserService : IUserService
     public async Task<(UserProfileDto? User, string? Error)> UpdateUserAsync(string id, UpdateUserRequest request, string branchId, bool isSuperAdmin = false)
     {
         var user = isSuperAdmin
-            ? await _context.Users.Include(u => u.UserRoles).FirstOrDefaultAsync(u => u.Id == id)
+            ? await _context.Users.IgnoreQueryFilters().Include(u => u.UserRoles).FirstOrDefaultAsync(u => u.Id == id)
             : await _context.Users.Include(u => u.UserRoles).FirstOrDefaultAsync(u => u.Id == id && u.BranchId == branchId);
 
         if (user == null) return (null, "User not found");
@@ -159,7 +162,7 @@ public class UserService : IUserService
 
         if (isSuperAdmin && !string.IsNullOrWhiteSpace(request.BranchId) && request.BranchId != user.BranchId)
         {
-            var branchExists = await _context.Branches.AnyAsync(b => b.Id == request.BranchId.Trim());
+            var branchExists = await _context.Branches.IgnoreQueryFilters().AnyAsync(b => b.Id == request.BranchId.Trim() && b.SchoolId == user.SchoolId);
             if (branchExists)
             {
                 user.BranchId = request.BranchId.Trim();
@@ -168,7 +171,7 @@ public class UserService : IUserService
 
         if (!string.IsNullOrEmpty(request.RoleId) && request.RoleId != user.RoleId)
         {
-            var role = await _context.Roles.FindAsync(request.RoleId);
+            var role = await _context.Roles.IgnoreQueryFilters().FirstOrDefaultAsync(r => r.Id == request.RoleId);
             if (role != null)
             {
                 user.RoleId = role.Id;
@@ -205,9 +208,11 @@ public class UserService : IUserService
         return (dto, null);
     }
 
-    public async Task<(bool Success, bool? IsActive, string? Error)> ToggleUserStatusAsync(string id, string branchId)
+    public async Task<(bool Success, bool? IsActive, string? Error)> ToggleUserStatusAsync(string id, string branchId, bool isSuperAdmin = false)
     {
-        var user = await _context.Users.FirstOrDefaultAsync(u => u.Id == id && u.BranchId == branchId);
+        var user = isSuperAdmin
+            ? await _context.Users.IgnoreQueryFilters().FirstOrDefaultAsync(u => u.Id == id)
+            : await _context.Users.FirstOrDefaultAsync(u => u.Id == id && u.BranchId == branchId);
         if (user == null) return (false, null, "User not found");
 
         if (user.Username.ToLower() == "admin")
@@ -222,9 +227,11 @@ public class UserService : IUserService
         return (true, user.IsActive, null);
     }
 
-    public async Task<(bool Success, string? Error)> ResetPasswordAsync(string id, string branchId, string newPassword)
+    public async Task<(bool Success, string? Error)> ResetPasswordAsync(string id, string branchId, string newPassword, bool isSuperAdmin = false)
     {
-        var user = await _context.Users.FirstOrDefaultAsync(u => u.Id == id && u.BranchId == branchId);
+        var user = isSuperAdmin
+            ? await _context.Users.IgnoreQueryFilters().FirstOrDefaultAsync(u => u.Id == id)
+            : await _context.Users.FirstOrDefaultAsync(u => u.Id == id && u.BranchId == branchId);
         if (user == null) return (false, "User not found");
 
         var newPwd = string.IsNullOrWhiteSpace(newPassword) ? "password123" : newPassword;
@@ -235,9 +242,13 @@ public class UserService : IUserService
         return (true, null);
     }
 
-    public async Task<(List<UserMenuOverrideDto>? Overrides, string? Error)> GetUserOverridesAsync(string id, string branchId)
+    public async Task<(List<UserMenuOverrideDto>? Overrides, string? Error)> GetUserOverridesAsync(string id, string branchId, bool isSuperAdmin = false)
     {
-        if (!await _context.Users.AnyAsync(u => u.Id == id && u.BranchId == branchId))
+        var userExists = isSuperAdmin
+            ? await _context.Users.IgnoreQueryFilters().AnyAsync(u => u.Id == id)
+            : await _context.Users.AnyAsync(u => u.Id == id && u.BranchId == branchId);
+
+        if (!userExists)
             return (null, "User not found");
 
         var overrides = await _context.UserMenuPermissions
@@ -255,9 +266,13 @@ public class UserService : IUserService
         return (overrides, null);
     }
 
-    public async Task<(bool Success, string? Error)> UpdateUserOverridesAsync(string id, string branchId, List<UserMenuOverrideDto> request, string grantedBy)
+    public async Task<(bool Success, string? Error)> UpdateUserOverridesAsync(string id, string branchId, List<UserMenuOverrideDto> request, string grantedBy, bool isSuperAdmin = false)
     {
-        if (!await _context.Users.AnyAsync(u => u.Id == id && u.BranchId == branchId))
+        var userExists = isSuperAdmin
+            ? await _context.Users.IgnoreQueryFilters().AnyAsync(u => u.Id == id)
+            : await _context.Users.AnyAsync(u => u.Id == id && u.BranchId == branchId);
+
+        if (!userExists)
             return (false, "User not found");
 
         var existing = await _context.UserMenuPermissions.Where(u => u.UserId == id).ToListAsync();

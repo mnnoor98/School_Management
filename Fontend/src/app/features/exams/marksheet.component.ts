@@ -1,11 +1,14 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
+import { Subject as RxSubject } from 'rxjs';
+import { takeUntil } from 'rxjs/operators';
 import { ExamStoreService } from '../../core/services/stores/exam-store.service';
 import { AcademicStoreService } from '../../core/services/stores/academic-store.service';
 import { StudentStoreService } from '../../core/services/stores/student-store.service';
 import { SystemStoreService } from '../../core/services/stores/system-store.service';
+import { AdminStoreService } from '../../core/services/stores/admin-store.service';
 import { CampusSessionService } from '../../core/services/campus-session.service';
 import { AuthService } from '../../core/services/auth.service';
 import { ToastService } from '../../core/services/toast.service';
@@ -179,7 +182,7 @@ export interface TabulationRow {
               <div class="meta-col">
                 <div class="meta-row"><span class="m-lbl">Class Roll No:</span> <strong class="roll-hl">#{{ marksheet.student.rollNo }}</strong></div>
                 <div class="meta-row"><span class="m-lbl">Guardian:</span> <strong>{{ marksheet.student.guardianName || 'Guardian Record On File' }}</strong></div>
-                <div class="meta-row"><span class="m-lbl">Class Merit Position:</span> <strong class="text-purple">{{ getOrdinal(marksheet.positionInClass) }} Position</strong></div>
+                <div class="meta-row"><span class="m-lbl">Class Merit Position:</span> <strong class="text-purple">{{ marksheet.positionInClass > 0 ? (getOrdinal(marksheet.positionInClass) + ' Position') : '— Pending Assessment' }}</strong></div>
               </div>
             </div>
 
@@ -223,7 +226,7 @@ export interface TabulationRow {
                   <td class="text-center">{{ idx + 1 }}</td>
                   <td><strong>{{ m.subjectName }}</strong></td>
                   <td class="text-center">{{ m.fullMarks }}</td>
-                  <td class="text-center">33</td>
+                  <td class="text-center">{{ m.passMarks || 33 }}</td>
                   <td class="text-center font-bold" [class.text-danger]="!m.isPass">{{ m.obtainedMarks }}</td>
                   <td class="text-center">
                     <span class="badge-grade" [class.grade-f]="m.grade === 'F'">{{ m.grade }}</span>
@@ -266,7 +269,7 @@ export interface TabulationRow {
             </div>
             <div class="gpa-card">
               <span class="gpa-lbl">Class Standing</span>
-              <div class="gpa-val text-emerald">{{ getOrdinal(marksheet.positionInClass) }}</div>
+              <div class="gpa-val text-emerald">{{ marksheet.positionInClass > 0 ? getOrdinal(marksheet.positionInClass) : '—' }}</div>
             </div>
           </div>
 
@@ -395,7 +398,7 @@ export interface TabulationRow {
             <div class="tab-school-title">{{ school.name }}</div>
             <div class="tab-sheet-subtitle">ACADEMIC TABULATION SHEET & CLASS MERIT RANKING</div>
             <div class="tab-meta-details">
-              <span><strong>Session:</strong> 2026</span> •
+              <span><strong>Session:</strong> {{ getSelectedExamAcademicYear() }}</span> •
               <span><strong>Examination:</strong> {{ getSelectedExamName() }}</span> •
               <span><strong>Class:</strong> {{ getSelectedClassName() }}</span> •
               <span><strong>Section:</strong> {{ selectedSectionId === 'ALL' ? 'All Sections' : getSelectedSectionName() }}</span>
@@ -1074,14 +1077,17 @@ export interface TabulationRow {
     }
   `]
 })
-export class MarksheetComponent implements OnInit {
+export class MarksheetComponent implements OnInit, OnDestroy {
   private examStore = inject(ExamStoreService);
   private academicStore = inject(AcademicStoreService);
   private studentStore = inject(StudentStoreService);
   private systemStore = inject(SystemStoreService);
+  private adminStore = inject(AdminStoreService);
   private campus = inject(CampusSessionService);
   private auth = inject(AuthService);
   private toast = inject(ToastService);
+  private cdr = inject(ChangeDetectorRef);
+  private destroy$ = new RxSubject<void>();
 
   school = {
     name: 'Scholars International Academy',
@@ -1092,11 +1098,14 @@ export class MarksheetComponent implements OnInit {
   };
 
   getActiveCampusName(): string {
-    const bId = this.campus.branchId;
-    if (bId === 'br-02c70f') return 'Dhanmondi Campus';
-    if (bId === 'br-8996de') return 'Uttara Campus';
-    if (bId === 'br-6fd98e') return 'Rayerbag Campus';
-    return 'Main Campus (Central)';
+    const branches = this.adminStore.getBranches();
+    const b = branches.find((x: any) => x.id === this.campus.branchId);
+    return b ? b.name : (this.campus.branchId === 'br-fade70' ? 'Baraiya Adarsha Academy' : 'Main Campus (Central)');
+  }
+
+  getSelectedExamAcademicYear(): string {
+    const ex = this.exams.find(e => e.id === this.selectedExamId);
+    return ex?.academicYear || '2026-2027';
   }
 
   exams: Exam[] = [];
@@ -1121,7 +1130,21 @@ export class MarksheetComponent implements OnInit {
   tabulationRows: TabulationRow[] = [];
 
   async ngOnInit() {
-    this.auth.getCurrentUser$().subscribe(user => {
+    this.systemStore.getSchool$().pipe(takeUntil(this.destroy$)).subscribe(sch => {
+      if (sch && sch.name) {
+        this.school = {
+          name: sch.name,
+          address: sch.address || this.school.address,
+          contact: sch.contact || this.school.contact,
+          ein: sch.code || this.school.ein,
+          regNo: this.school.regNo
+        };
+        this.cdr.markForCheck();
+      }
+    });
+    this.systemStore.loadSchool();
+
+    this.auth.getCurrentUser$().pipe(takeUntil(this.destroy$)).subscribe(user => {
       this.isGuardian = user?.roleId === 'role-guardian' || (user?.roleName || '').includes('Guardian');
       this.isStudent = user?.roleId === 'role-student' || (user?.roleName || '').includes('Student');
       if (this.isGuardian || this.isStudent) {
@@ -1129,6 +1152,15 @@ export class MarksheetComponent implements OnInit {
       }
     });
 
+    // Subscribe to campus changes
+    this.campus.changed$.pipe(takeUntil(this.destroy$)).subscribe(async () => {
+      await this.reloadCatalogs();
+    });
+
+    await this.reloadCatalogs();
+  }
+
+  private async reloadCatalogs() {
     // 1. Ensure master catalogs are loaded from real backend
     await Promise.all([
       this.examStore.loadExams(),
@@ -1139,16 +1171,22 @@ export class MarksheetComponent implements OnInit {
     ]);
 
     this.exams = this.examStore.getExams();
-    if (this.exams.length > 0) {
+    if (this.exams.length > 0 && !this.exams.some(e => e.id === this.selectedExamId)) {
       this.selectedExamId = this.exams[0].id;
     }
 
     this.classes = this.academicStore.getClasses();
-    if (this.classes.length > 0) {
+    if (this.classes.length > 0 && !this.classes.some(c => c.id === this.selectedClassId)) {
       this.selectedClassId = this.classes[0].id;
     }
 
     await this.onClassChange();
+    this.cdr.markForCheck();
+  }
+
+  ngOnDestroy() {
+    this.destroy$.next();
+    this.destroy$.complete();
   }
 
   async onExamOrFilterChange() {
@@ -1233,7 +1271,7 @@ export class MarksheetComponent implements OnInit {
     if (subjectMap.size > 0) {
       this.classSubjects = Array.from(subjectMap.values());
     } else {
-      this.classSubjects = allSubs.slice(0, 6);
+      this.classSubjects = [];
     }
   }
 
@@ -1314,7 +1352,18 @@ export class MarksheetComponent implements OnInit {
     } else {
       const st = this.allStudents.find(s => s.id === this.selectedStudentId);
       const ex = this.exams.find(e => e.id === this.selectedExamId);
-      this.marksheet = st && ex ? this.examStore.getStudentMarksheet(st, ex, this.classSubjects) : null;
+      this.marksheet = {
+        examName: ex?.name || 'Academic Examination',
+        academicYear: ex?.academicYear || '2026-2027',
+        student: st || ({ id: this.selectedStudentId, fullName: 'Student', rollNo: '—', admissionNo: '—' } as Student),
+        marks: [],
+        totalMarks: 0,
+        totalObtained: 0,
+        gpa: 0.0,
+        letterGrade: 'N/A',
+        positionInClass: 0,
+        remarks: 'Assessment pending for this student.'
+      };
     }
   }
 

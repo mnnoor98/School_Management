@@ -357,6 +357,7 @@ export interface ExamMark {
   subjectId: string;
   subjectName: string;
   fullMarks: number;
+  passMarks?: number;
   obtainedMarks: number;
   theoryMarks?: number;
   mcqMarks?: number;

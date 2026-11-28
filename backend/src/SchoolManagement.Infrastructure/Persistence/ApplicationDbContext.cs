@@ -616,7 +616,7 @@ public class ApplicationDbContext : DbContext, IApplicationDbContext
 
         modelBuilder.Entity<SchoolEntity>().HasQueryFilter(e => BypassIsolation || e.Id == ScopeSchool);
         modelBuilder.Entity<Branch>().HasQueryFilter(e => BypassIsolation || (e.SchoolId == ScopeSchool && (IsSuperAdmin || e.Id == ScopeBranch)));
-        modelBuilder.Entity<User>().HasQueryFilter(e => BypassIsolation || (e.SchoolId == ScopeSchool && (e.Id == ScopeUser || e.BranchId == ScopeBranch)));
+        modelBuilder.Entity<User>().HasQueryFilter(e => BypassIsolation || (e.SchoolId == ScopeSchool && (IsSuperAdmin || e.Id == ScopeUser || e.BranchId == ScopeBranch)));
         modelBuilder.Entity<Role>().HasQueryFilter(e => BypassIsolation || e.SchoolId == ScopeSchool);
         modelBuilder.Entity<UserRole>().HasQueryFilter(e => BypassIsolation || e.SchoolId == ScopeSchool);
         modelBuilder.Entity<RefreshToken>().HasQueryFilter(e => BypassIsolation || e.UserId == ScopeUser);

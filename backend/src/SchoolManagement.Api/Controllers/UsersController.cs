@@ -63,7 +63,7 @@ public class UsersController : ControllerBase
     [Authorize(Policy = SchoolManagement.Api.Security.SecurityPolicies.CampusAdministrator)]
     public async Task<ActionResult<ApiResponse<bool>>> ToggleUserStatus(string id)
     {
-        var (success, isActive, error) = await _userService.ToggleUserStatusAsync(id, _currentUser.BranchId);
+        var (success, isActive, error) = await _userService.ToggleUserStatusAsync(id, _currentUser.BranchId, _currentUser.IsSuperAdmin);
         if (!success)
         {
             return error == "User not found"
@@ -78,7 +78,7 @@ public class UsersController : ControllerBase
     [Authorize(Policy = SchoolManagement.Api.Security.SecurityPolicies.CampusAdministrator)]
     public async Task<ActionResult<ApiResponse<bool>>> ResetPassword(string id, [FromBody] ResetPasswordRequest request)
     {
-        var (success, error) = await _userService.ResetPasswordAsync(id, _currentUser.BranchId, request.NewPassword);
+        var (success, error) = await _userService.ResetPasswordAsync(id, _currentUser.BranchId, request.NewPassword, _currentUser.IsSuperAdmin);
         if (!success) return NotFound(ApiResponse<bool>.Fail(error ?? "User not found"));
 
         return Ok(ApiResponse<bool>.Ok(true, "Password reset successfully"));
@@ -88,7 +88,7 @@ public class UsersController : ControllerBase
     [Authorize(Policy = SchoolManagement.Api.Security.SecurityPolicies.CampusAdministrator)]
     public async Task<ActionResult<ApiResponse<List<UserMenuOverrideDto>>>> GetUserOverrides(string id)
     {
-        var (overrides, error) = await _userService.GetUserOverridesAsync(id, _currentUser.BranchId);
+        var (overrides, error) = await _userService.GetUserOverridesAsync(id, _currentUser.BranchId, _currentUser.IsSuperAdmin);
         if (!string.IsNullOrEmpty(error)) return NotFound();
 
         return Ok(ApiResponse<List<UserMenuOverrideDto>>.Ok(overrides!));
@@ -98,7 +98,7 @@ public class UsersController : ControllerBase
     [Authorize(Policy = SchoolManagement.Api.Security.SecurityPolicies.CampusAdministrator)]
     public async Task<ActionResult<ApiResponse<bool>>> UpdateUserOverrides(string id, [FromBody] List<UserMenuOverrideDto> request)
     {
-        var (success, error) = await _userService.UpdateUserOverridesAsync(id, _currentUser.BranchId, request, _currentUser.Username ?? "admin");
+        var (success, error) = await _userService.UpdateUserOverridesAsync(id, _currentUser.BranchId, request, _currentUser.Username ?? "admin", _currentUser.IsSuperAdmin);
         if (!success) return NotFound();
 
         return Ok(ApiResponse<bool>.Ok(true, "User permission overrides updated successfully in database"));

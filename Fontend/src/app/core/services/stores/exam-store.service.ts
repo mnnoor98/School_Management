@@ -37,9 +37,9 @@ export class ExamStoreService {
   getExamMarks(examId: string, classId?: string, subjectId?: string, sectionId?: string): ExamMark[] {
     return this.marks$.value.filter(
       m => m.examId === examId &&
-        (!classId || m.classId === classId) &&
-        (!subjectId || m.subjectId === subjectId) &&
-        (!sectionId || !m.sectionId || m.sectionId === sectionId)
+        (!classId || classId === 'ALL' || m.classId === classId) &&
+        (!subjectId || subjectId === 'ALL' || m.subjectId === subjectId) &&
+        (!sectionId || sectionId === 'ALL' || !m.sectionId || m.sectionId === sectionId)
     );
   }
 
@@ -409,7 +409,7 @@ export class ExamStoreService {
     try {
       const res = await firstValueFrom(this.http.get<ApiResponse<ExamMark[]>>(url));
       if (res?.success && res.data) {
-        const current = [...this.marks$.value.filter(m => !(m.examId === examId && (!classId || m.classId === classId) && (!sectionId || m.sectionId === sectionId) && (!subjectId || m.subjectId === subjectId)))];
+        const current = [...this.marks$.value.filter(m => !(m.examId === examId && (!classId || classId === 'ALL' || m.classId === classId) && (!sectionId || sectionId === 'ALL' || m.sectionId === sectionId) && (!subjectId || subjectId === 'ALL' || m.subjectId === subjectId)))];
         current.push(...res.data);
         this.marks$.next(current);
         return res.data;

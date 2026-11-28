@@ -161,6 +161,9 @@ public class ExamService : IExamService
             {
                 existing.StudentName = studentName;
                 existing.RollNo = rollNo;
+                existing.SubjectId = request.SubjectId;
+                existing.SubjectName = subjectName;
+                existing.FullMarks = fullMarks;
                 existing.ObtainedMarks = item.IsAbsent ? 0 : item.ObtainedMarks;
                 existing.Grade = grade;
                 existing.GradePoint = gp;
@@ -171,7 +174,8 @@ public class ExamService : IExamService
             {
                 _context.ExamMarks.Add(new ExamMark
                 {
-                    SchoolId = "sch-01",
+                    SchoolId = student?.SchoolId ?? "sch-01",
+                    BranchId = student?.BranchId ?? "br-01",
                     ExamId = request.ExamId,
                     StudentId = item.StudentId,
                     StudentName = studentName,
@@ -227,8 +231,8 @@ public class ExamService : IExamService
                    avgGp >= 3.5m ? "Very good academic standing with steady consistency." :
                    avgGp >= 3.0m ? "Good academic progress with room for improvement." : "Passed with minimum grade threshold.");
 
-        int rank = 1;
-        if (!string.IsNullOrEmpty(student.ClassId))
+        int rank = 0;
+        if (marks.Count > 0 && !string.IsNullOrEmpty(student.ClassId))
         {
             var classStudentIds = await _context.Students
                 .AsNoTracking()
@@ -313,14 +317,22 @@ public class ExamService : IExamService
         }
 
         var ranked = result
-            .OrderBy(r => r.LetterGrade == "F" || r.Gpa == 0 ? 1 : 0)
+            .OrderBy(r => r.Marks.Count == 0 ? 2 : (r.LetterGrade == "F" || r.Gpa == 0 ? 1 : 0))
             .ThenByDescending(r => r.Gpa)
             .ThenByDescending(r => r.TotalObtained)
             .ToList();
 
+        int currentRank = 1;
         for (int i = 0; i < ranked.Count; i++)
         {
-            ranked[i].PositionInClass = i + 1;
+            if (ranked[i].Marks.Count > 0)
+            {
+                ranked[i].PositionInClass = currentRank++;
+            }
+            else
+            {
+                ranked[i].PositionInClass = 0;
+            }
         }
 
         return ranked;

@@ -9,6 +9,7 @@ import { StudentStoreService } from '../../core/services/stores/student-store.se
 import { AcademicStoreService } from '../../core/services/stores/academic-store.service';
 import { ExamStoreService } from '../../core/services/stores/exam-store.service';
 import { SystemStoreService } from '../../core/services/stores/system-store.service';
+import { AttendanceStoreService } from '../../core/services/stores/attendance-store.service';
 import { CampusSessionService } from '../../core/services/campus-session.service';
 import { Student, SchoolClass, Section, AcademicYear, Exam, ExamMark, AuditLog } from '../../core/models';
 import { ModalComponent } from '../../shared/components/modal.component';
@@ -568,19 +569,28 @@ export interface PromotionCandidate {
                 <!-- Academic Merit / Result -->
                 <td>
                   <div class="merit-box">
-                    <div class="merit-rank-tag" [class.rank-gold]="item.meritRank === 1" [class.rank-silver]="item.meritRank === 2" [class.rank-bronze]="item.meritRank === 3" *ngIf="item.meritRank > 0">
+                    <div class="merit-rank-tag" [class.rank-gold]="item.meritRank === 1" [class.rank-silver]="item.meritRank === 2" [class.rank-bronze]="item.meritRank === 3" *ngIf="item.meritRank > 0 && item.totalFullMarks > 0">
                       🏆 Rank #{{ item.meritRank }}
                     </div>
-                    <div class="merit-gpa-row">
+                    <div class="merit-gpa-row" *ngIf="item.totalFullMarks > 0">
                       <span class="merit-pill" [class.merit-high]="item.gpa >= 4.5" [class.merit-mid]="item.gpa >= 3.0 && item.gpa < 4.5" [class.merit-low]="item.gpa < 3.0">
                         GPA {{ item.gpa | number:'1.2-2' }}
                       </span>
                       <span class="merit-marks-sub font-mono">{{ item.totalObtained }}/{{ item.totalFullMarks }} ({{ item.marksPercentage }}%)</span>
                     </div>
+                    <div class="merit-gpa-row" *ngIf="item.totalFullMarks === 0">
+                      <span class="merit-pill merit-none" style="background: #f1f5f9; color: #64748b; border: 1px dashed #cbd5e1; font-size: 0.75rem; padding: 2px 8px; border-radius: 6px;">
+                        No Marks
+                      </span>
+                      <span class="merit-marks-sub text-muted font-sans text-xs">Awaiting Exam</span>
+                    </div>
                     <div class="merit-stats-sub">
-                      <span class="text-success font-bold">{{ item.passedSubjectsCount }} Pass</span> •
-                      <span [class.text-danger]="item.failedSubjectsCount > 0" [class.text-muted]="item.failedSubjectsCount === 0">{{ item.failedSubjectsCount }} Fail</span> •
-                      <span class="attendance-text">{{ item.attendancePct }}% Attd</span>
+                      <ng-container *ngIf="item.totalFullMarks > 0">
+                        <span class="text-success font-bold">{{ item.passedSubjectsCount }} Pass</span> •
+                        <span [class.text-danger]="item.failedSubjectsCount > 0" [class.text-muted]="item.failedSubjectsCount === 0">{{ item.failedSubjectsCount }} Fail</span> •
+                      </ng-container>
+                      <span *ngIf="item.attendancePct > 0" class="attendance-text">{{ item.attendancePct }}% Attd</span>
+                      <span *ngIf="item.attendancePct === 0" class="text-xs text-muted">No Attendance</span>
                     </div>
                   </div>
                 </td>
@@ -979,8 +989,11 @@ export interface PromotionCandidate {
                 {{ activeCandidate.student.gender }}
               </span>
               <span class="blood-pill">Blood: {{ activeCandidate.student.bloodGroup || 'N/A' }}</span>
-              <span class="merit-pill" [class.merit-high]="activeCandidate.gpa >= 4.5" [class.merit-mid]="activeCandidate.gpa >= 3.0 && activeCandidate.gpa < 4.5">
+              <span class="merit-pill" *ngIf="activeCandidate.totalFullMarks > 0" [class.merit-high]="activeCandidate.gpa >= 4.5" [class.merit-mid]="activeCandidate.gpa >= 3.0 && activeCandidate.gpa < 4.5">
                 GPA {{ activeCandidate.gpa | number:'1.2-2' }}
+              </span>
+              <span class="merit-pill merit-none text-muted" *ngIf="activeCandidate.totalFullMarks === 0" style="background: #f1f5f9; color: #64748b; border: 1px dashed #cbd5e1; font-size: 0.75rem; padding: 2px 8px; border-radius: 6px;">
+                No Exam Marks
               </span>
             </div>
           </div>
@@ -2592,6 +2605,7 @@ export class StudentPromotionComponent implements OnInit {
   private academicStore = inject(AcademicStoreService);
   private examStore = inject(ExamStoreService);
   private systemStore = inject(SystemStoreService);
+  private attendanceStore = inject(AttendanceStoreService);
   private campusSession = inject(CampusSessionService);
   private auth = inject(AuthService);
   private toast = inject(ToastService);
@@ -2657,12 +2671,17 @@ export class StudentPromotionComponent implements OnInit {
       if (lookups && lookups.academicYears && lookups.academicYears.length > 0) {
         this.sessions = lookups.academicYears.map((y: any) => ({
           id: y.id,
-          name: y.label || y.name || '2025 - 2026',
-          startDate: y.startDate || '2025-01-01',
-          endDate: y.endDate || '2025-12-31',
+          name: y.label || y.name || '2026-2027',
+          startDate: y.startDate || '2026-01-01',
+          endDate: y.endDate || '2026-12-31',
           isCurrent: y.isCurrent ?? (y.id === 'ay-2026'),
           isLocked: !!y.isLocked
-        })).sort((a, b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime());
+        })).sort((a, b) => a.name.localeCompare(b.name));
+      } else {
+        const dbYears = await this.academicStore.loadAcademicYears();
+        if (dbYears && dbYears.length > 0) {
+          this.sessions = dbYears.map(y => ({ ...y })).sort((a, b) => a.name.localeCompare(b.name));
+        }
       }
       await Promise.all([
         this.academicStore.loadClasses(),
@@ -2675,25 +2694,21 @@ export class StudentPromotionComponent implements OnInit {
       console.warn('StudentPromotion init sync error:', err);
     }
 
-    if (this.sessions.length === 0) {
-      this.sessions = [
-        { id: 'ay-2025', name: '2024 - 2025', startDate: '2024-01-01', endDate: '2024-12-31', isCurrent: false, isLocked: false },
-        { id: 'ay-2026', name: '2025 - 2026', startDate: '2025-01-01', endDate: '2025-12-31', isCurrent: true, isLocked: false },
-        { id: 'ay-2027', name: '2026 - 2027', startDate: '2026-01-01', endDate: '2026-12-31', isCurrent: false, isLocked: false }
-      ];
-    }
-
     this.classes = this.academicStore.getClasses();
     this.sections = this.academicStore.getSections();
     this.exams = this.examStore.getExams();
 
-    // Default source session to earlier session, target to next
+    // Default source session to current session, target to next session
     if (this.sessions.length > 0) {
+      const current = this.sessions.find(s => s.isCurrent) || this.sessions[0];
       if (!this.sourceSessionId) {
-        this.sourceSessionId = this.sessions[0].id;
+        this.sourceSessionId = current.id;
       }
       if (!this.targetSessionId) {
-        this.targetSessionId = this.sessions.length > 1 ? this.sessions[1].id : this.sessions[0].id;
+        const currentIdx = this.sessions.findIndex(s => s.id === this.sourceSessionId);
+        this.targetSessionId = (currentIdx >= 0 && currentIdx + 1 < this.sessions.length)
+          ? this.sessions[currentIdx + 1].id
+          : this.sessions[0].id;
       }
     }
 
@@ -2798,29 +2813,37 @@ export class StudentPromotionComponent implements OnInit {
         gpa = +(totalGp / studentMarks.length).toFixed(2);
         examSummary = `${studentMarks.length} evaluated subjects (${passedSubjectsCount} passed)`;
       } else {
-        // Fallback realistic academic scores based on student performance
-        const seed = (student.fullName.charCodeAt(0) + idx) % 15;
-        gpa = Math.min(5.00, +(3.20 + (seed * 0.13)).toFixed(2));
-        totalFullMarks = 600;
-        totalObtained = Math.round(totalFullMarks * (gpa / 5.0) * 0.95);
-        passedSubjectsCount = gpa >= 2.0 ? 6 : 4;
-        failedSubjectsCount = gpa >= 2.0 ? 0 : 2;
-        examSummary = 'Continuous academic assessment';
+        // Real database value: 0 if not evaluated yet
+        gpa = 0;
+        totalFullMarks = 0;
+        totalObtained = 0;
+        passedSubjectsCount = 0;
+        failedSubjectsCount = 0;
+        examSummary = 'No Exam Marks Recorded';
       }
 
       const marksPercentage = totalFullMarks > 0 ? +((totalObtained / totalFullMarks) * 100).toFixed(1) : 0;
-      const seedAttd = (student.fullName.charCodeAt(0) + idx) % 12;
-      const attd = 85 + seedAttd;
+
+      // Real attendance records from AttendanceStore
+      const attRecords = this.attendanceStore.getAttendance(undefined as any, student.classId, student.sectionId)
+        .filter(a => a.studentId === student.id);
+      let attd = 0;
+      if (attRecords.length > 0) {
+        const presentCount = attRecords.filter(a => a.status === 'Present' || a.status === 'Late').length;
+        attd = Math.round((presentCount / attRecords.length) * 100);
+      }
 
       // Passing validation against selected criteria
-      const isAcademicPass = gpa >= this.minPassingGpa && failedSubjectsCount <= this.maxAllowedFails;
-      const isAttendancePass = attd >= this.minAttendancePct;
-      const isDetainedDefault = student.status !== 'Active' || !isAcademicPass || !isAttendancePass;
+      const hasMarks = studentMarks.length > 0;
+      const hasAttendance = attRecords.length > 0;
+      const isAcademicPass = hasMarks ? (gpa >= this.minPassingGpa && failedSubjectsCount <= this.maxAllowedFails) : true;
+      const isAttendancePass = hasAttendance ? (attd >= this.minAttendancePct) : true;
+      const isDetainedDefault = student.status !== 'Active' || (hasMarks && !isAcademicPass) || (hasAttendance && !isAttendancePass);
 
       let resultStatus: 'Passed' | 'Failed' | 'Promoted with Condition' = 'Passed';
-      if (!isAcademicPass || !isAttendancePass) {
+      if (hasMarks && (!isAcademicPass || !isAttendancePass)) {
         resultStatus = 'Failed';
-      } else if (failedSubjectsCount > 0 || gpa < 3.0) {
+      } else if (hasMarks && (failedSubjectsCount > 0 || gpa < 3.0)) {
         resultStatus = 'Promoted with Condition';
       }
 
@@ -3076,7 +3099,7 @@ export class StudentPromotionComponent implements OnInit {
     }
 
     promoted.forEach((c, index) => {
-      c.meritRank = index + 1;
+      c.meritRank = c.totalFullMarks > 0 ? (index + 1) : 0;
       if (!c.isCustomRoll) {
         c.newRollNo = String(index + 1).padStart(2, '0');
       }
@@ -3328,7 +3351,7 @@ export class StudentPromotionComponent implements OnInit {
       `"${c.student.fullName}"`,
       `"${c.student.className}"`,
       `"${c.student.sectionName}"`,
-      `"${c.gpa.toFixed(2)}"`,
+      `"${c.totalFullMarks > 0 ? c.gpa.toFixed(2) : 'N/A'}"`,
       `"${c.detained ? 'Detained' : 'Promoted'}"`,
       `"${this.getTargetClassName()}"`,
       `"${this.getTargetSectionName()}"`,

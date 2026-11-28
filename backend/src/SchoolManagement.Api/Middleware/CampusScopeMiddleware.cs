@@ -46,7 +46,8 @@ public sealed class CampusScopeMiddleware(RequestDelegate next)
             || (path.StartsWith("/api/v1/roles") && !path.EndsWith("/menu-permissions"))
             || path.StartsWith("/api/v1/menus")
             || (isSuperAdmin && path.StartsWith("/api/v1/school/branches"))
-            || (isSuperAdmin && path == "/api/v1/school" && http.Request.Method == "PUT");
+            || (isSuperAdmin && path == "/api/v1/school" && http.Request.Method == "PUT")
+            || (isSuperAdmin && path.StartsWith("/api/v1/users"));
         if (branchId.Length == 0 && !metadataRequest)
         {
             await Reject(http, 400, "Select a campus before viewing or changing campus data.");
